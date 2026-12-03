@@ -128,12 +128,16 @@
     decadeStatus: key => calc.status(calc.decade(key)),
     statusTag: key => calc.tag(calc.decade(key)),
     /** Результат періоду: прибутковий лише якщо відомі ціни РДН за всі його дні. */
-    status: r => r.profit == null || r.daysData < r.daysTotal ? "n" : r.profit > 0 ? "p" : "l",
+    status: r => r.marginSum == null || r.daysData < r.daysTotal ? "n" : r.marginSum > 0 ? "p" : "l",
+    /** Прибуток періоду при обраному обсязі: кожні торги по N МВт щогодини, Σ (N × РДН − N × VWAP). */
+    atMw: r => r.marginSum == null ? null : r.marginSum * Hub.state.mw,
+    /** Години торгів з відомою РДН у періоді (сума по торгах). */
+    hours: r => r.withData.reduce((s, x) => s + x.hours, 0),
     tag(r) {
       const s = calc.status(r);
       if (s === "p") return '<span class="tag up">прибуткова</span>';
       if (s === "l") return '<span class="tag down">збиткова</span>';
-      return r.profit == null ? '<span class="tag">немає даних</span>'
+      return r.marginSum == null ? '<span class="tag">немає даних</span>'
         : `<span class="tag warn">неповні дані (РДН ${r.daysData} з ${r.daysTotal} дн.)</span>`;
     },
   };

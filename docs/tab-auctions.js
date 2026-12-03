@@ -22,7 +22,6 @@
     { key: "rdn", label: "РДН" },
     { key: "margin", label: "Маржа" },
     { key: "pmw", label: "MW_LABEL" },
-    { key: "profit", label: "Прибуток (весь обсяг), грн" },
   ];
 
   function auctionRows() {
@@ -34,7 +33,7 @@
       .map(a => {
         const r = calc.auction(a, a.from, a.to);
         return { ...a, a, pct: a.volSet ? a.volSold / a.volSet * 100 : null, rdn: r.rdnNet,
-          margin: r.marginAvg, pmw: r.marginSum == null ? null : r.marginSum * mw(), profit: r.profit, missing: r.missing };
+          margin: r.marginAvg, pmw: r.marginSum == null ? null : r.marginSum * mw(), missing: r.missing };
       });
   }
 
@@ -51,7 +50,6 @@
       case "rdn": return `<td title="${r.missing ? `немає цін РДН за ${r.missing} дн.` : ""}">${U.fmt(v, 2)}${r.missing ? " ⚠" : ""}</td>`;
       case "margin": return r.a.sold ? U.td(v, 2) : "<td>—</td>";
       case "pmw": return r.a.sold ? `<td class="${U.cls(v)}"><b>${U.signed(v, 0)}</b></td>` : "<td>—</td>";
-      case "profit": return r.a.sold ? U.td(v, 0) : "<td>—</td>";
       default: return `<td>${v ? U.fmt(v, 0) : "—"}</td>`;
     }
   }
@@ -61,12 +59,11 @@
     { key: "p0", label: "Період поставки" },
     { key: "n", label: "Торгів" },
     { key: "bulletins", label: "Бюлетені", sortable: false, cls: "wrap" },
-    { key: "volume", label: "Обсяг у періоді, МВт·год" },
+    { key: "hours", label: "Годин торгів у періоді" },
     { key: "vwap", label: "Середньозваж." },
     { key: "rdn", label: "РДН" },
     { key: "margin", label: "Маржа" },
     { key: "pmw", label: "MW_LABEL" },
-    { key: "profit", label: "Прибуток (весь обсяг), грн" },
     { key: "status", label: "Результат", sortable: false },
   ];
   const periodKey = d => st.step === "decade" ? calc.decadeKey(d) : st.step === "month" ? d.slice(0, 7) : d.slice(0, 4);
@@ -85,9 +82,9 @@
     return [...keys].filter(k => st.step === "year" || st.year === "all" || k.startsWith(st.year)).map(k => {
       const [p0, p1] = periodRange(k), R = calc.period(p0, p1);
       const sold = R.withData.length ? R.withData : R.sold;
-      return { k, p0, p1, R, n: R.sold.length, bulletins: R.sold.map(r => r.a.bulletin), volume: R.volume, vwap: R.vwap,
+      return { k, p0, p1, R, n: R.sold.length, bulletins: R.sold.map(r => r.a.bulletin), hours: calc.hours(R), vwap: R.vwap,
         rdn: Hub.state.tariff ? R.rdnNet : R.rdnAvg, margin: R.marginAvg,
-        pmw: R.marginSum == null ? null : R.marginSum * mw(), profit: R.profit, sold };
+        pmw: R.marginSum == null ? null : R.marginSum * mw(), sold };
     });
   }
 
@@ -95,11 +92,10 @@
     switch (c.key) {
       case "p0": return `<td><b>${periodLabel(r.k)}</b><div class="muted" style="font-size:11px">${U.dmy(r.p0)} – ${U.dmy(r.p1)}</div></td>`;
       case "bulletins": return `<td class="wrap" style="text-align:left;font-size:11.5px">${r.bulletins.map(U.esc).join(", ") || "—"}</td>`;
-      case "volume": return `<td>${U.fmt(r.volume)}</td>`;
+      case "hours": return `<td>${U.fmt(r.hours)}</td>`;
       case "vwap": case "rdn": return `<td>${U.fmt(r[c.key], 2)}</td>`;
       case "margin": return U.td(r.margin, 2);
       case "pmw": return `<td class="${U.cls(r.pmw)}"><b>${U.signed(r.pmw, 0)}</b></td>`;
-      case "profit": return U.td(r.profit, 0);
       case "status": return `<td>${calc.tag(r.R)}</td>`;
       default: return `<td>${U.fmt(r[c.key])}</td>`;
     }

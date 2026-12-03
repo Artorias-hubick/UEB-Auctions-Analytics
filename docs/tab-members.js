@@ -101,16 +101,17 @@
   // ---------- «Учасники»
   function renderResult(u, R) {
     const [a, b] = u.range, box = $("mResult");
-    box.className = "result" + (R.profit != null && R.profit < 0 ? " loss" : "");
+    const P = calc.atMw(R);
+    box.className = "result" + (P != null && P < 0 ? " loss" : "");
     const sheetP = st.step === "decade" && Hub.P.sheetProfit ? Hub.P.sheetProfit[u.key] : null;
     const bulletins = R.rows.map(r => `<span class="tag ${r.a.sold ? "" : "warn"}" title="Торги ${U.dmy(r.a.date)}, поставка ${U.dmy(r.a.from)}–${U.dmy(r.a.to)}">
       ${U.esc(r.a.bulletin)} · ${r.a.sold ? U.fmt(r.a.vwap, 2) + " грн" : "без продажу"}</span>`).join("");
     box.innerHTML = `<div class="meta"><span class="hl">${unitLabel(st.step, u.key)}</span>
         <span>${U.dmy(a)} – ${U.dmy(b)} · ${u.sheets.length > 3 ? `листів декад: ${u.sheets.length}` : `${u.sheets.length === 1 ? "лист" : "листи"} «${u.sheets.map(U.esc).join("», «")}»`}</span></div>
-      <div class="big">${R.profit == null ? '<span style="color:var(--muted)">немає даних</span>' : U.signed(R.profit, 0) + " грн"}</div>
-      <div class="meta"><span>${calc.tag(R)}</span>
+      <div class="big">${P == null ? '<span style="color:var(--muted)">немає даних</span>' : U.signed(P, 0) + " грн"}</div>
+      <div class="meta"><span>${calc.tag(R)}</span><span class="hl">при ${U.mwText()} щогодини</span>
         <span>ціна торгів ${U.fmt(R.vwap, 2)}</span><span>РДН ${U.fmt(Hub.state.tariff ? R.rdnNet : R.rdnAvg, 2)}</span>
-        <span>маржа ${U.signed(R.marginAvg, 2)} грн/МВт·год</span>
+        <span>маржа ${U.signed(calc.hours(R) ? R.marginSum / calc.hours(R) : null, 2)} грн/МВт·год</span>
         ${sheetP != null ? `<span title="Рядок прибутку з листа «Аркуш1»">у таблиці учасників: ${U.signed(sheetP, 0)}</span>` : ""}</div>
       <div class="tags">${bulletins || '<span class="tag">бюлетенів з поставкою в цьому періоді немає</span>'}</div>`;
   }

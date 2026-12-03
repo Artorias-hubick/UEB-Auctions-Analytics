@@ -50,15 +50,15 @@
   }
 
   function result(R, lbl) {
-    const box = $("pResult"), loss = R.profit != null && R.profit < 0;
+    const box = $("pResult"), P = calc.atMw(R), loss = P != null && P < 0, hrs = calc.hours(R);
     box.className = "result" + (loss ? " loss" : "");
     const note = R.daysData < R.daysTotal ? ` · ціни РДН відомі за ${R.daysData} з ${R.daysTotal} дн.` : "";
     box.innerHTML = R.withData.length ? `
       <div class="meta"><span class="hl">${U.esc(lbl)}</span><span>${U.dmy(R.p0)} – ${U.dmy(R.p1)}${note}</span></div>
-      <div class="big">${U.signed(R.profit, 0)} грн</div>
-      <div class="meta"><span>${loss ? "Збиток" : "Прибуток"} ${R.withData.length} торгів відносно РДН</span>
-        <span>обсяг ${U.fmt(R.volume, 0)} МВт·год</span><span>маржа ${U.signed(R.marginAvg, 2)} грн/МВт·год</span>
-        <span class="hl" title="Кожні торги по N МВт щогодини: Σ (N × РДН − N × середньозважена ціна)">при ${U.mwText()}: ${U.signed(R.marginSum * Hub.state.mw, 0)} грн</span>
+      <div class="big">${U.signed(P, 0)} грн</div>
+      <div class="meta"><span class="hl" title="Кожні торги по N МВт щогодини: Σ (N × РДН − N × середньозважена ціна)">${loss ? "Збиток" : "Прибуток"} при ${U.mwText()} щогодини</span>
+        <span>${R.withData.length} торгів · ${U.fmt(hrs)} год</span><span>обсяг ${U.fmt(hrs * Hub.state.mw, 1)} МВт·год</span>
+        <span>маржа ${U.signed(hrs ? R.marginSum / hrs : null, 2)} грн/МВт·год</span>
         <span>РДН ${Hub.state.tariff ? "мінус тариф ОР" : "без тарифу ОР"}</span></div>` :
       `<div class="meta"><span class="hl">${U.esc(lbl)}</span><span>${U.dmy(R.p0)} – ${U.dmy(R.p1)}</span></div>
        <div class="big" style="color:var(--muted)">Немає даних</div>
@@ -66,7 +66,7 @@
   }
 
   function tiles(R) {
-    const plus = R.withData.filter(r => r.profit > 0).length;
+    const plus = R.withData.filter(r => r.marginSum > 0).length;
     const t = (k, v, small, d, c) =>
       `<div class="tile" style="--c:var(${c})"><div class="k">${k}</div><div class="v">${v}<small>${small}</small></div><div class="d">${d}</div></div>`;
     $("pTiles").innerHTML = [
@@ -82,15 +82,14 @@
   const TCOLS = [
     { key: "bulletin", label: "Бюлетень" }, { key: "date", label: "Дата торгів" },
     { key: "delivery", label: "Поставка" }, { key: "inPeriod", label: "У періоді" },
-    { key: "hours", label: "Годин" }, { key: "mw", label: "Потужність, МВт" },
+    { key: "hours", label: "Годин" },
     { key: "vwap", label: "Середньозваж. ціна" }, { key: "rdn", label: "РДН" },
-    { key: "margin", label: "Маржа" }, { key: "pmw", label: "MW" }, { key: "profit", label: "Прибуток (весь обсяг), грн" },
+    { key: "margin", label: "Маржа" }, { key: "pmw", label: "MW" },
   ];
   let tsort = { key: "date", dir: "asc" };
   function table(R) {
     const rows = R.sold.map(r => ({ bulletin: r.a.bulletin, date: r.a.date, delivery: r.a.from, inPeriod: r.from, r,
-      hours: r.hours, mw: r.a.mw, vwap: r.a.vwap, rdn: r.rdnNet, margin: r.marginAvg, pmw: r.marginSum * Hub.state.mw, profit: r.profit }));
-    const total = { volume: R.volume, profit: R.profit };
+      hours: r.hours, vwap: r.a.vwap, rdn: r.rdnNet, margin: r.marginAvg, pmw: r.marginSum == null ? null : r.marginSum * Hub.state.mw }));
     const cols = TCOLS.map(c => c.key === "pmw" ? { ...c, label: `При ${U.mwText()}, грн` } : c);
     U.sortTable("pTable", cols, rows, (x, c) => {
       const r = x.r;
@@ -100,17 +99,15 @@
         case "delivery": return `<td>${U.dm(r.a.from)}–${U.dmy(r.a.to)}</td>`;
         case "inPeriod": return `<td>${U.dm(r.from)}–${U.dmy(r.to)}${r.missing ? ` <span class="tag warn" title="немає цін РДН">−${r.missing} дн.</span>` : ""}</td>`;
         case "hours": return `<td>${U.fmt(x.hours)}</td>`;
-        case "mw": return `<td>${U.fmt(x.mw, 1)}</td>`;
         case "vwap": case "rdn": return `<td>${U.fmt(x[c.key], 2)}</td>`;
         case "margin": return U.td(x.margin, 2);
         case "pmw": return `<td class="${U.cls(x.pmw)}"><b>${U.signed(x.pmw, 0)}</b></td>`;
-        default: return U.td(x.profit, 0);
       }
     }, tsort, s => { tsort = s; table(R); });
     if (rows.length > 1) {
       $("pTable").querySelector("tbody").insertAdjacentHTML("beforeend",
-        `<tr class="total"><td>Разом</td><td></td><td></td><td></td><td>${U.fmt(R.withData.reduce((s, r) => s + r.hours, 0))}</td><td></td>
-        <td>${U.fmt(R.vwap, 2)}</td><td>${U.fmt(Hub.state.tariff ? R.rdnNet : R.rdnAvg, 2)}</td>${U.td(R.marginAvg, 2)}${U.td(R.marginSum * Hub.state.mw, 0)}${U.td(total.profit, 0)}</tr>`);
+        `<tr class="total"><td>Разом</td><td></td><td></td><td></td><td>${U.fmt(calc.hours(R))}</td>
+        <td>${U.fmt(R.vwap, 2)}</td><td>${U.fmt(Hub.state.tariff ? R.rdnNet : R.rdnAvg, 2)}</td>${U.td(R.marginAvg, 2)}${U.td(calc.atMw(R), 0)}</tr>`);
     }
   }
 
