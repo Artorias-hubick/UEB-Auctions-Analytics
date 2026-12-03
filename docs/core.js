@@ -41,7 +41,9 @@
   const MONTHS_GEN = ["січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"];
   U.MONTHS = MONTHS;
   U.decadeLabel = key => { const [y, m, d] = key.split("-"); return `${d} декада ${MONTHS_GEN[+m - 1]} ${y}`; };
-  U.decadeShort = key => { const [y, m, d] = key.split("-"); return `Д${d} ${MONTHS[+m - 1].slice(0, 3).toLowerCase()}`; };
+  U.decadeShort = key => { const [, m, d] = key.split("-"); return `${d} дек. ${MONTHS_GEN[+m - 1]}`; };
+  U.monthLabel = ym => `${MONTHS[+ym.slice(5, 7) - 1]} ${ym.slice(0, 4)}`;
+  U.mwText = () => `${U.fmt(Hub.state.mw, Hub.state.mw % 1 ? 1 : 0)} МВт`;
 
   /** Таблиця з сортуванням: cols = [{key, label, num?, cls?}], rows = масив об'єктів, cell(row, col) → html <td>. */
   U.sortTable = (tableId, cols, rows, cell, sortState, onSort, rowAttr = () => "") => {
@@ -119,11 +121,11 @@
   const saved = U.store.get("ueb-view", {});
   const hashTab = location.hash.slice(1).split("/")[0];
   const state = { tab: TABS.includes(hashTab) ? hashTab : TABS.includes(saved.tab) ? saved.tab : "auctions",
-    tariff: saved.tariff !== false };
+    tariff: saved.tariff !== false, mw: saved.mw > 0 ? saved.mw : 1 };
   const tabs = {};
   const Hub = window.Hub = { U, state, tab: (name, impl) => { tabs[name] = impl; } };
 
-  Hub.save = () => U.store.set("ueb-view", { tab: state.tab, tariff: state.tariff });
+  Hub.save = () => U.store.set("ueb-view", { tab: state.tab, tariff: state.tariff, mw: state.mw });
   Hub.render = () => { const t = tabs[state.tab]; if (t && t.render) t.render(); Hub.save(); };
   Hub.show = t => {
     state.tab = t;
@@ -167,6 +169,11 @@
     syncThemeIcon();
     const syncTariff = U.segmented("tariff", [["on", "− тариф ОР"], ["off", "без тарифу"]],
       v => (v === "on") === state.tariff, v => { state.tariff = v === "on"; syncTariff(); Hub.calc.clear(); Hub.render(); });
+    $("mw").value = String(state.mw);
+    $("mw").addEventListener("input", e => {
+      const v = parseFloat(String(e.target.value).replace(",", "."));
+      if (v >= 0) { state.mw = v; Hub.render(); }
+    });
     document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => Hub.show(b.dataset.tab)));
     Object.values(tabs).forEach(t => t.init && t.init());
     Hub.show(state.tab);

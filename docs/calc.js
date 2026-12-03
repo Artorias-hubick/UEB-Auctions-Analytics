@@ -53,6 +53,7 @@
         rdnAvg: hours ? rdnSum / hours : null,
         rdnNet: hours ? (rdnSum - feeSum) / hours : null,
         marginAvg: hours && a.sold ? margin / hours : null,
+        marginSum: hours && a.sold ? margin : null, // Σ маржі годин = результат для 1 МВт
         profit: a.sold && hours ? margin * a.mw : null,
         volume: a.sold ? a.mw * hours : 0,
       };
@@ -81,7 +82,8 @@
         profit: withData.length ? profit : null,
         marginAvg: volume ? profit / volume : null,
         vwap, rdnAvg: rh ? rs / rh : null, rdnNet: rh ? (rs - fs) / rh : null,
-        daysTotal, daysData, per1mw: volume ? profit / volume * rh : null,
+        daysTotal, daysData,
+        marginSum: withData.length ? withData.reduce((s, r) => s + r.marginSum, 0) : null, // кожні торги по 1 МВт
         incomplete: sold.some(r => r.missing > 0),
       };
       cache.set(key, res);
@@ -100,7 +102,9 @@
         const net = arr ? arr.map(v => v - f) : null;
         const avg = net ? U.mean(net) : null;
         const profit = net && mw ? net.reduce((s, v) => s + (v - vwap) * mw, 0) : null;
-        out.push({ d, mw, vwap, net, rdnNet: avg, margin: avg != null && vwap != null ? avg - vwap : null, profit });
+        // кожні активні торги по 1 МВт: Σ торгів Σ годин (РДН − VWAP торгів)
+        const marginSum = net && act.length ? act.reduce((s, a) => s + net.reduce((t, v) => t + v - a.vwap, 0), 0) : null;
+        out.push({ d, mw, vwap, net, rdnNet: avg, margin: avg != null && vwap != null ? avg - vwap : null, profit, marginSum });
       }
       return out;
     },
@@ -121,12 +125,12 @@
     },
     decade(key) { const [a, b] = calc.decadeRange(key); return calc.period(a, b); },
     /** "p" прибуткова, "l" збиткова, "n" немає повних даних (немає продажів або ще не всі ціни РДН). */
-    decadeStatus(key) {
-      const r = calc.decade(key);
-      return r.profit == null || r.daysData < r.daysTotal ? "n" : r.profit > 0 ? "p" : "l";
-    },
-    statusTag(key) {
-      const r = calc.decade(key), s = calc.decadeStatus(key);
+    decadeStatus: key => calc.status(calc.decade(key)),
+    statusTag: key => calc.tag(calc.decade(key)),
+    /** Результат періоду: прибутковий лише якщо відомі ціни РДН за всі його дні. */
+    status: r => r.profit == null || r.daysData < r.daysTotal ? "n" : r.profit > 0 ? "p" : "l",
+    tag(r) {
+      const s = calc.status(r);
       if (s === "p") return '<span class="tag up">прибуткова</span>';
       if (s === "l") return '<span class="tag down">збиткова</span>';
       return r.profit == null ? '<span class="tag">немає даних</span>'

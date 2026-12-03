@@ -222,3 +222,8 @@ tr.click { cursor: pointer; }
 .kv .v { font: 700 16px var(--mono); margin-top: 2px; }
 #aTable th { white-space: normal; vertical-align: bottom; line-height: 1.25; }
 #aTable th, #aTable td { padding: 7px 9px; }
+input.mw { width: 92px; text-align: right; }
+#mDecade { min-width: 230px; }
+
+.formula { margin-top: 12px; padding: 10px 12px; border-left: 3px solid var(--s4); background: var(--elevated); border-radius: 8px; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
+.formula b { color: var(--text); }

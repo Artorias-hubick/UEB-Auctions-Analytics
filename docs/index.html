@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..24,400,0,0&display=block">
-<link rel="stylesheet" href="styles.css?v=1">
+<link rel="stylesheet" href="styles.css?v=3">
 <script>
   // та сама тема, що й в Import/Export Hub (спільний ключ на домені github.io)
   try { const t = localStorage.getItem("hub-theme-v2"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
@@ -40,9 +40,10 @@
   </nav>
   <div class="toolbar" role="toolbar" aria-label="Фільтри">
     <!-- Торги -->
-    <div class="field" data-for="auctions"><span class="lbl">Рік торгів</span><select id="aYear" aria-label="Рік торгів"></select></div>
+    <div class="field" data-for="auctions"><span class="lbl">Крок</span><div class="segmented" id="aStep"></div></div>
+    <div class="field" data-for="auctions" id="aYearF"><span class="lbl">Рік</span><select id="aYear" aria-label="Рік торгів"></select></div>
     <div class="field" data-for="auctions"><input type="search" id="aSearch" placeholder="Пошук бюлетеня…" aria-label="Пошук бюлетеня"></div>
-    <div class="field" data-for="auctions"><label class="check"><input type="checkbox" id="aSoldOnly" checked>Лише з продажем</label></div>
+    <div class="field" data-for="auctions" id="aSoldF"><label class="check"><input type="checkbox" id="aSoldOnly" checked>Лише з продажем</label></div>
     <!-- Прибутковість -->
     <div class="field" data-for="profit"><span class="lbl">Період</span><div class="segmented" id="pMode"></div></div>
     <div class="field" data-for="profit" id="pYearF"><select id="pYear" aria-label="Рік"></select></div>
@@ -56,15 +57,18 @@
       </div>
     </div>
     <!-- Учасники -->
-    <div class="field" data-for="members"><span class="lbl">Декада</span>
+    <div class="field" data-for="members"><span class="lbl">Крок</span><div class="segmented" id="mStep"></div></div>
+    <div class="field" data-for="members"><span class="lbl" id="mUnitLbl">Декада</span>
       <div class="stepper">
-        <button class="icon-btn" id="mPrev" aria-label="Попередня декада"><span class="ms">chevron_left</span></button>
-        <select id="mDecade" aria-label="Декада"></select>
-        <button class="icon-btn" id="mNext" aria-label="Наступна декада"><span class="ms">chevron_right</span></button>
+        <button class="icon-btn" id="mPrev" aria-label="Попередній період"><span class="ms">chevron_left</span></button>
+        <select id="mDecade" aria-label="Період"></select>
+        <button class="icon-btn" id="mNext" aria-label="Наступний період"><span class="ms">chevron_right</span></button>
       </div>
     </div>
     <div class="field" data-for="members rating"><input type="search" id="mSearch" placeholder="Пошук учасника…" aria-label="Пошук учасника"></div>
     <!-- спільне -->
+    <div class="field" data-for="auctions profit" title="Скільки МВт купуємо щогодини: прибуток = МВт × (РДН − середньозважена ціна) по кожній годині">
+      <label class="lbl" for="mw">Обсяг, МВт</label><input type="number" id="mw" class="mw" min="0" step="0.1" value="1"></div>
     <div class="field" data-for="auctions profit members rating"><span class="lbl">Ціна РДН</span><div class="segmented" id="tariff"></div></div>
   </div>
 </div>
@@ -79,7 +83,7 @@
       <div class="chart"><canvas id="aChart"></canvas></div>
     </div>
     <div class="card">
-      <div class="card-head"><div><h2><span class="dot" style="background:var(--teal)"></span>Наявні торги (бюлетені)</h2>
+      <div class="card-head"><div><h2><span class="dot" style="background:var(--teal)"></span><span id="aTitle">Наявні торги (бюлетені)</span></h2>
         <div class="sub" id="aSub"></div></div></div>
       <div class="tablewrap scroll-y" style="max-height:640px"><table id="aTable"></table></div>
       <div class="note" style="margin-top:8px">* Окремої колонки «стартова ціна» в таблиці немає — показано мінімальну ціну торгів (Min_price).
@@ -104,7 +108,7 @@
       </div>
       <div class="card">
         <h2><span class="dot" style="background:var(--teal)"></span>Прибуток по днях</h2>
-        <div class="sub">Сума по всіх торгах періоду, грн</div>
+        <div class="sub">Кожні торги по обраному обсягу МВт щогодини: Σ (МВт × РДН − МВт × ціна торгів), грн</div>
         <div class="chart sm"><canvas id="pDailyProfit"></canvas></div>
       </div>
     </div>
@@ -116,7 +120,7 @@
       </div>
       <div class="card">
         <h2><span class="dot" style="background:var(--s6)"></span>Розбивка по декадах</h2>
-        <div class="sub">Прибуткова декада — сумарний прибуток торгів декади більший за нуль</div>
+        <div class="sub">Прибуткова декада — прибуток торгів декади (весь проданий обсяг) більший за нуль</div>
         <div class="tablewrap scroll-y" style="max-height:300px"><table id="pDecades"></table></div>
       </div>
     </div>
@@ -137,19 +141,19 @@
     <div class="tiles" id="mTiles"></div>
     <div class="grid3">
       <div class="card"><h2><span class="dot" style="background:var(--cyan)"></span>Нові учасники</h2>
-        <div class="sub">Уперше з'явились у цій декаді (раніше в жодній)</div><ul class="namelist" id="mNew"></ul></div>
+        <div class="sub" id="mNewSub">Уперше з'явились у цій декаді (раніше в жодній)</div><ul class="namelist" id="mNew"></ul></div>
       <div class="card"><h2><span class="dot" style="background:var(--up)"></span>Додались</h2>
-        <div class="sub">Не брали участь у попередній декаді</div><ul class="namelist" id="mAdded"></ul></div>
+        <div class="sub" id="mAddedSub">Не брали участь у попередній декаді</div><ul class="namelist" id="mAdded"></ul></div>
       <div class="card"><h2><span class="dot" style="background:var(--down)"></span>Вибули</h2>
-        <div class="sub">Брали участь у попередній декаді, а в цій — ні</div><ul class="namelist" id="mLeft"></ul></div>
+        <div class="sub" id="mLeftSub">Брали участь у попередній декаді, а в цій — ні</div><ul class="namelist" id="mLeft"></ul></div>
     </div>
     <div class="card">
-      <div class="card-head"><div><h2><span class="dot"></span>Учасники декади</h2><div class="sub" id="mListSub"></div></div></div>
+      <div class="card-head"><div><h2><span class="dot"></span>Учасники періоду</h2><div class="sub" id="mListSub"></div></div></div>
       <div class="tablewrap scroll-y"><table id="mTable"></table></div>
     </div>
     <div class="card">
-      <h2><span class="dot" style="background:var(--teal)"></span>Кількість учасників по декадах</h2>
-      <div class="sub">Колір стовпчика — результат декади: зелений прибуткова, червоний збиткова, сірий немає даних</div>
+      <h2><span class="dot" style="background:var(--teal)"></span><span id="mChartTitle">Кількість учасників по декадах</span></h2>
+      <div class="sub">Колір стовпчика — результат періоду: зелений прибуткова, червоний збиткова, сірий немає даних</div>
       <div class="chart"><canvas id="mChart"></canvas></div>
     </div>
     <div class="warnbox" id="mWarn" hidden></div>
@@ -160,17 +164,20 @@
     <div id="rMissing" class="card empty" hidden></div>
     <div class="tiles" id="rTiles"></div>
     <div class="card">
-      <h2><span class="dot" style="background:var(--up)"></span>Топ-15: участь у прибуткових декадах</h2>
+      <h2><span class="dot" style="background:var(--up)"></span>Топ-15 за коефіцієнтом прибутковості</h2>
       <div class="chart" style="height:420px"><canvas id="rChart"></canvas></div>
     </div>
     <div class="card">
       <div class="card-head">
         <div><h2><span class="dot"></span>Хто скільки разів брав участь</h2>
-          <div class="sub">Згори — ті, хто найчастіше брав участь у прибуткових декадах. Натисніть заголовок, щоб сортувати</div></div>
+          <div class="sub">Згори — найвищий коефіцієнт прибутковості. Натисніть заголовок, щоб сортувати</div></div>
         <div class="legend"><span><i style="background:var(--up)"></i>прибуткова</span><span><i style="background:var(--down)"></i>збиткова</span>
           <span><i style="background:var(--muted)"></i>немає даних</span><span><i style="background:var(--elevated)"></i>не брав участь</span></div>
       </div>
       <div class="tablewrap scroll-y" style="max-height:720px"><table id="rTable"></table></div>
+      <div class="formula"><b>Коефіцієнт прибутковості</b> = (прибуткові участі + K × p̄) / (участі з відомим результатом + K), K = 5, p̄ — частка прибуткових серед усіх декад з відомим результатом.
+        Це частка прибуткових участей, яку при малій кількості участей «підтягує» до середньої: 10 прибуткових із 10 (≈ 0,88) — вище, ніж 20 із 30 (≈ 0,66), а 1 із 1 не обганяє 10 із 10.
+        Декади без повних цін РДН не враховуються.</div>
     </div>
   </section>
 </main>
@@ -181,11 +188,11 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" integrity="sha384-bs/nf9FbdNouRbMiFcrcZfLXYPKiPaGVGplVbv7dLGECccEXDW+S3zjqSKR5ZEaD" crossorigin="anonymous"></script>
 <script>document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script>
-<script src="core.js?v=1"></script>
-<script src="calc.js?v=1"></script>
-<script src="tab-auctions.js?v=1"></script>
-<script src="tab-profit.js?v=1"></script>
-<script src="tab-members.js?v=1"></script>
+<script src="core.js?v=3"></script>
+<script src="calc.js?v=2"></script>
+<script src="tab-auctions.js?v=2"></script>
+<script src="tab-profit.js?v=2"></script>
+<script src="tab-members.js?v=3"></script>
 <script>
   // Учасники — з окремого репозиторію UEB-Participants-Analytics (GitHub Pages);
   // друга адреса — локальна копія поруч (для перегляду з диска / локального сервера).

@@ -58,7 +58,7 @@
       <div class="big">${U.signed(R.profit, 0)} грн</div>
       <div class="meta"><span>${loss ? "Збиток" : "Прибуток"} ${R.withData.length} торгів відносно РДН</span>
         <span>обсяг ${U.fmt(R.volume, 0)} МВт·год</span><span>маржа ${U.signed(R.marginAvg, 2)} грн/МВт·год</span>
-        <span title="Маржа × години періоду: результат для 1 МВт у кожну годину">на 1 МВт: ${U.signed(R.per1mw, 0)} грн</span>
+        <span class="hl" title="Кожні торги по N МВт щогодини: Σ (N × РДН − N × середньозважена ціна)">при ${U.mwText()}: ${U.signed(R.marginSum * Hub.state.mw, 0)} грн</span>
         <span>РДН ${Hub.state.tariff ? "мінус тариф ОР" : "без тарифу ОР"}</span></div>` :
       `<div class="meta"><span class="hl">${U.esc(lbl)}</span><span>${U.dmy(R.p0)} – ${U.dmy(R.p1)}</span></div>
        <div class="big" style="color:var(--muted)">Немає даних</div>
@@ -84,14 +84,15 @@
     { key: "delivery", label: "Поставка" }, { key: "inPeriod", label: "У періоді" },
     { key: "hours", label: "Годин" }, { key: "mw", label: "Потужність, МВт" },
     { key: "vwap", label: "Середньозваж. ціна" }, { key: "rdn", label: "РДН" },
-    { key: "margin", label: "Маржа" }, { key: "per1", label: "На 1 МВт, грн" }, { key: "profit", label: "Прибуток, грн" },
+    { key: "margin", label: "Маржа" }, { key: "pmw", label: "MW" }, { key: "profit", label: "Прибуток (весь обсяг), грн" },
   ];
   let tsort = { key: "date", dir: "asc" };
   function table(R) {
     const rows = R.sold.map(r => ({ bulletin: r.a.bulletin, date: r.a.date, delivery: r.a.from, inPeriod: r.from, r,
-      hours: r.hours, mw: r.a.mw, vwap: r.a.vwap, rdn: r.rdnNet, margin: r.marginAvg, per1: r.marginAvg * r.hours, profit: r.profit }));
+      hours: r.hours, mw: r.a.mw, vwap: r.a.vwap, rdn: r.rdnNet, margin: r.marginAvg, pmw: r.marginSum * Hub.state.mw, profit: r.profit }));
     const total = { volume: R.volume, profit: R.profit };
-    U.sortTable("pTable", TCOLS, rows, (x, c) => {
+    const cols = TCOLS.map(c => c.key === "pmw" ? { ...c, label: `При ${U.mwText()}, грн` } : c);
+    U.sortTable("pTable", cols, rows, (x, c) => {
       const r = x.r;
       switch (c.key) {
         case "bulletin": return `<td><b>${U.esc(x.bulletin)}</b></td>`;
@@ -102,14 +103,14 @@
         case "mw": return `<td>${U.fmt(x.mw, 1)}</td>`;
         case "vwap": case "rdn": return `<td>${U.fmt(x[c.key], 2)}</td>`;
         case "margin": return U.td(x.margin, 2);
-        case "per1": return U.td(x.per1, 0);
+        case "pmw": return `<td class="${U.cls(x.pmw)}"><b>${U.signed(x.pmw, 0)}</b></td>`;
         default: return U.td(x.profit, 0);
       }
     }, tsort, s => { tsort = s; table(R); });
     if (rows.length > 1) {
       $("pTable").querySelector("tbody").insertAdjacentHTML("beforeend",
         `<tr class="total"><td>Разом</td><td></td><td></td><td></td><td>${U.fmt(R.withData.reduce((s, r) => s + r.hours, 0))}</td><td></td>
-        <td>${U.fmt(R.vwap, 2)}</td><td>${U.fmt(Hub.state.tariff ? R.rdnNet : R.rdnAvg, 2)}</td>${U.td(R.marginAvg, 2)}<td></td>${U.td(total.profit, 0)}</tr>`);
+        <td>${U.fmt(R.vwap, 2)}</td><td>${U.fmt(Hub.state.tariff ? R.rdnNet : R.rdnAvg, 2)}</td>${U.td(R.marginAvg, 2)}${U.td(R.marginSum * Hub.state.mw, 0)}${U.td(total.profit, 0)}</tr>`);
     }
   }
 
@@ -121,8 +122,9 @@
       { label: "Ціна торгів", data: days.map(x => x.vwap), c: "--s1", step: true },
     ], { unit: "грн/МВт·год", titles: days.map(x => U.dmy(x.d)) });
     const up = U.css("--up"), down = U.css("--down");
-    U.chart("pDailyProfit", lbl, [{ label: "Прибуток", data: days.map(x => x.profit), type: "bar",
-      colors: days.map(x => x.profit >= 0 ? up : down) }], { unit: "грн", zeroLine: true, digits: 0, titles: days.map(x => U.dmy(x.d)) });
+    const pm = days.map(x => x.marginSum == null ? null : x.marginSum * Hub.state.mw);
+    U.chart("pDailyProfit", lbl, [{ label: `Прибуток при ${U.mwText()}`, data: pm, type: "bar",
+      colors: pm.map(v => v >= 0 ? up : down) }], { unit: "грн", zeroLine: true, digits: 0, titles: days.map(x => U.dmy(x.d)) });
     const prof = Array.from({ length: 24 }, (_, h) => U.mean(days.filter(x => x.net && x.vwap != null && x.net[h] != null).map(x => x.net[h] - x.vwap)));
     U.chart("pHourly", prof.map((_, h) => String(h + 1)), [{ label: "Маржа", data: prof, type: "bar",
       colors: prof.map(v => v >= 0 ? up : down) }], { unit: "грн/МВт·год", zeroLine: true, allTicks: true, titles: prof.map((_, h) => `Година ${h + 1}`) });
@@ -130,11 +132,11 @@
 
   function decades(p0, p1) {
     const rows = calc.decadesIn(p0, p1).map(k => ({ k, R: calc.decade(k) }));
-    $("pDecades").innerHTML = `<thead><tr><th>Декада</th><th>Бюлетені</th><th>Ціна торгів</th><th>Маржа</th><th>Прибуток, грн</th><th>Результат</th></tr></thead><tbody>${
+    $("pDecades").innerHTML = `<thead><tr><th>Декада</th><th>Бюлетені</th><th>Ціна торгів</th><th>Маржа</th><th>При ${U.mwText()}, грн</th><th>Результат</th></tr></thead><tbody>${
       rows.map(({ k, R }) => {
         const s = calc.statusTag(k);
         return `<tr><td>${U.decadeShort(k)} ${k.slice(0, 4)}</td><td class="wrap" style="text-align:left">${R.sold.map(r => U.esc(r.a.bulletin)).join(", ") || "—"}</td>
-          <td>${U.fmt(R.vwap, 2)}</td>${U.td(R.marginAvg, 2)}${U.td(R.profit, 0)}<td>${s}</td></tr>`;
+          <td>${U.fmt(R.vwap, 2)}</td>${U.td(R.marginAvg, 2)}${U.td(R.marginSum == null ? null : R.marginSum * Hub.state.mw, 0)}<td>${s}</td></tr>`;
       }).join("")}</tbody>`;
   }
 
