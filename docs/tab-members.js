@@ -110,7 +110,7 @@
         <span>${U.dmy(a)} – ${U.dmy(b)} · ${u.sheets.length > 3 ? `листів декад: ${u.sheets.length}` : `${u.sheets.length === 1 ? "лист" : "листи"} «${u.sheets.map(U.esc).join("», «")}»`}</span></div>
       <div class="big">${P == null ? '<span style="color:var(--muted)">немає даних</span>' : U.signed(P, 0) + " грн"}</div>
       <div class="meta"><span>${calc.tag(R)}</span><span class="hl">при ${U.mwText()} щогодини</span>
-        <span>ціна торгів ${U.fmt(R.vwap, 2)}</span><span>РДН ${U.fmt(Hub.state.tariff ? R.rdnNet : R.rdnAvg, 2)}</span>
+        <span>ціна торгів ${U.fmt(R.vwap, 2)}</span><span>РДН ${U.fmt(R.rdnTraded, 2)}</span>
         <span>маржа ${U.signed(calc.hours(R) ? R.marginSum / calc.hours(R) : null, 2)} грн/МВт·год</span>
         ${sheetP != null ? `<span title="Рядок прибутку з листа «Аркуш1»">у таблиці учасників: ${U.signed(sheetP, 0)}</span>` : ""}</div>
       <div class="tags">${bulletins || '<span class="tag">бюлетенів з поставкою в цьому періоді немає</span>'}</div>`;
@@ -122,7 +122,7 @@
     const W = STEP_WORDS[st.step], i = st.idx, u = units[i], prev = i > 0 ? units[i - 1] : null;
     $("mUnitLbl").textContent = W.unit;
     $("mDecade").value = String(i);
-    const R = calc.period(...u.range), base = baseRate();
+    const R = calc.period(...u.range, calc.ATOM), base = baseRate();
     const added = prev ? u.names.filter(n => !prev.set.has(U.normName(n))) : [];
     const left = prev ? prev.names.filter(n => !u.set.has(U.normName(n))) : [];
     renderResult(u, R);
@@ -165,13 +165,13 @@
     }, st.msort, s => { st.msort = s; renderMembers(); });
 
     const up = U.css("--up"), down = U.css("--down"), muted = U.css("--muted");
-    const ust = units.map(x => calc.status(calc.period(...x.range)));
+    const ust = units.map(x => calc.status(calc.period(...x.range, calc.ATOM)));
     $("mChartTitle").textContent = `Кількість учасників ${W.chart}`;
     U.chart("mChart", units.map(x => unitShort(st.step, x.key)), [
       { label: "Учасників", data: units.map(x => x.names.length), type: "bar",
         colors: units.map((_, j) => U.alpha({ p: up, l: down, n: muted }[ust[j]], j === i ? 1 : .55)) },
       { label: "Нових", data: units.map((x, j) => j === 0 ? null : x.fresh.length), c: "--s4", points: 3 },
-    ], { unit: "учасників", digits: 0, titles: units.map(x => unitLabel(st.step, x.key, true)),
+    ], { unit: "учасників", digits: 0, labels: true, labelFmt: v => U.fmt(v, 0), titles: units.map(x => unitLabel(st.step, x.key, true)),
       onClick: j => { st.idx = j; renderMembers(); } });
 
     const warns = Hub.P.warnings || [];
@@ -198,7 +198,7 @@
     U.chart("rChart", top.map(p => p.name.replace(/,\s*(ТОВ|ПАТ|ПрАТ|ПП|АТ|ТзОВ)$/i, "")), [
       { label: "У прибуткових", data: top.map(p => p.profitable), type: "bar", c: "--up" },
       { label: "У збиткових", data: top.map(p => p.loss), type: "bar", c: "--down" },
-    ], { horizontal: true, allTicks: true, digits: 0, unit: "декад",
+    ], { horizontal: true, allTicks: true, digits: 0, unit: "декад", labels: true, labelFmt: v => v ? U.fmt(v, 0) : "",
       titles: top.map(p => `${p.name} · коефіцієнт ${U.fmt(p.coef, 3)}`) });
 
     U.sortTable("rTable", [

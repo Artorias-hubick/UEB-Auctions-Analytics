@@ -42,7 +42,16 @@ def sheet_titles(svc, spreadsheet_id: str) -> list[str]:
 
 def read_ranges(svc, spreadsheet_id: str, ranges: list[str]) -> list[list[list[str]]]:
     """Значення так, як їх видно в таблиці (FORMATTED_VALUE): "6 515,87", "01.12.2026"."""
-    res = svc.spreadsheets().values().batchGet(spreadsheetId=spreadsheet_id, ranges=ranges).execute()
+    from googleapiclient.errors import HttpError
+
+    try:
+        res = svc.spreadsheets().values().batchGet(spreadsheetId=spreadsheet_id, ranges=ranges).execute()
+    except HttpError as e:
+        if e.resp.status == 403:
+            raise PermissionError(
+                f"Таблиця {spreadsheet_id} не відкрита для сервісного акаунта: Поділитися → "
+                "sheets-bot-reader@kegen-trade.iam.gserviceaccount.com → «Читач»") from e
+        raise
     return [vr.get("values", []) for vr in res["valueRanges"]]
 
 

@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..24,400,0,0&display=block">
-<link rel="stylesheet" href="styles.css?v=4">
+<link rel="stylesheet" href="styles.css?v=5">
 <script>
   // та сама тема, що й в Import/Export Hub (спільний ключ на домені github.io)
   try { const t = localStorage.getItem("hub-theme-v2"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
@@ -22,40 +22,57 @@
     <img src="logo-mark.png" alt="KEGEN" width="38" height="40">
     <div>
       <div class="wordmark">KEGEN<span class="badge">UEB ANALYTICS HUB</span></div>
-      <div class="tagline">Торги УЕБ · прибутковість відносно РДН · учасники торгів</div>
+      <div class="tagline">Торги УЕБ: Енергоатом · ДТЕК · Укргідроенерго · ГарПок · прибутковість відносно РДН</div>
     </div>
   </div>
   <div class="spacer"></div>
   <span class="fresh" id="fresh"><span class="dot"></span><span id="freshText">—</span></span>
+  <div class="refresh-wrap">
+    <button class="btn btn-filled" id="refresh" type="button"
+       title="Запускає на сервері збір торгів з обох Google Таблиць і цін РДН, після чого сайт оновиться">
+      <span class="ms">refresh</span><span class="label">Оновити дані</span></button>
+    <div class="upd" id="upd" hidden role="status" aria-live="polite">
+      <div class="upd-track" role="progressbar" aria-label="Оновлення даних" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="upd-bar" id="updBar"></div></div>
+      <div class="upd-row"><span id="updText"></span><b id="updPct">0%</b></div>
+    </div>
+  </div>
   <a class="icon-btn" href="https://artorias-hubick.github.io/Import-Export-Code/" title="Import/Export Hub" aria-label="Відкрити Import/Export Hub"><span class="ms">swap_horiz</span></a>
   <button class="icon-btn" id="theme" aria-label="Перемкнути тему"><span class="ms" id="themeIcon">light_mode</span></button>
 </header>
 
 <div class="controls">
   <nav class="tabs" role="tablist" aria-label="Розділи">
-    <button class="tab" role="tab" data-tab="auctions"><span class="ms">gavel</span>Торги</button>
+    <button class="tab" role="tab" data-tab="atom"><i class="tdot" style="background:var(--s1)"></i>Енергоатом</button>
+    <button class="tab" role="tab" data-tab="dtek"><i class="tdot" style="background:var(--s4)"></i>ДТЕК</button>
+    <button class="tab" role="tab" data-tab="uhe"><i class="tdot" style="background:var(--s6)"></i>Укргідроенерго</button>
+    <button class="tab" role="tab" data-tab="gp"><i class="tdot" style="background:var(--s5)"></i>ГарПок</button>
+    <span class="tab-sep" aria-hidden="true"></span>
+    <button class="tab" role="tab" data-tab="compare"><span class="ms">compare_arrows</span>Порівняння</button>
     <button class="tab" role="tab" data-tab="profit"><span class="ms">monitoring</span>Прибутковість</button>
     <button class="tab" role="tab" data-tab="members"><span class="ms">groups</span>Учасники</button>
-    <button class="tab" role="tab" data-tab="rating"><span class="ms">leaderboard</span>Рейтинг учасників</button>
+    <button class="tab" role="tab" data-tab="rating"><span class="ms">leaderboard</span>Рейтинг</button>
   </nav>
   <div class="toolbar" role="toolbar" aria-label="Фільтри">
-    <!-- Торги -->
+    <!-- Продавці -->
     <div class="field" data-for="auctions"><span class="lbl">Крок</span><div class="segmented" id="aStep"></div></div>
     <div class="field" data-for="auctions" id="aYearF"><span class="lbl">Рік</span><select id="aYear" aria-label="Рік торгів"></select></div>
-    <div class="field" data-for="auctions"><input type="search" id="aSearch" placeholder="Пошук бюлетеня…" aria-label="Пошук бюлетеня"></div>
+    <div class="field" data-for="auctions" id="aDayF" title="Тип днів блоку: всі дні / робочі (пн–пт) / неробочі (сб–нд)"><span class="lbl">Дні</span><div class="segmented" id="aDay"></div></div>
+    <div class="field" data-for="auctions" id="aWinF" title="Години блоку (1–24, включно)"><span class="lbl">Години</span><select id="aWin" aria-label="Години блоку"></select></div>
+    <div class="field" data-for="auctions"><input type="search" id="aSearch" placeholder="Бюлетень або блок…" aria-label="Пошук бюлетеня або блоку"></div>
     <div class="field" data-for="auctions" id="aSoldF"><label class="check"><input type="checkbox" id="aSoldOnly" checked>Лише з продажем</label></div>
-    <!-- Прибутковість -->
-    <div class="field" data-for="profit"><span class="lbl">Період</span><div class="segmented" id="pMode"></div></div>
-    <div class="field" data-for="profit" id="pYearF"><select id="pYear" aria-label="Рік"></select></div>
-    <div class="field" data-for="profit" id="pMonthF"><select id="pMonth" aria-label="Місяць"></select></div>
-    <div class="field" data-for="profit" id="pDecF"><div class="segmented" id="pDec"></div></div>
-    <div class="field" data-for="profit" id="pRangeF"><input type="date" id="pFrom" aria-label="Від"><span class="note">–</span><input type="date" id="pTo" aria-label="До"></div>
-    <div class="field" data-for="profit" id="pStepF">
+    <!-- Прибутковість і Порівняння: період -->
+    <div class="field" data-for="profit compare"><span class="lbl">Період</span><div class="segmented" id="pMode"></div></div>
+    <div class="field" data-for="profit compare" id="pYearF"><select id="pYear" aria-label="Рік"></select></div>
+    <div class="field" data-for="profit compare" id="pMonthF"><select id="pMonth" aria-label="Місяць"></select></div>
+    <div class="field" data-for="profit compare" id="pDecF"><div class="segmented" id="pDec"></div></div>
+    <div class="field" data-for="profit compare" id="pRangeF"><input type="date" id="pFrom" aria-label="Від"><span class="note">–</span><input type="date" id="pTo" aria-label="До"></div>
+    <div class="field" data-for="profit compare" id="pStepF">
       <div class="stepper">
         <button class="icon-btn" id="pPrev" aria-label="Попередній період"><span class="ms">chevron_left</span></button>
         <button class="icon-btn" id="pNext" aria-label="Наступний період"><span class="ms">chevron_right</span></button>
       </div>
     </div>
+    <div class="field" data-for="profit"><span class="lbl">Продавець</span><div class="segmented" id="pSeller"></div></div>
     <!-- Учасники -->
     <div class="field" data-for="members"><span class="lbl">Крок</span><div class="segmented" id="mStep"></div></div>
     <div class="field" data-for="members"><span class="lbl" id="mUnitLbl">Декада</span>
@@ -67,27 +84,64 @@
     </div>
     <div class="field" data-for="members rating"><input type="search" id="mSearch" placeholder="Пошук учасника…" aria-label="Пошук учасника"></div>
     <!-- спільне -->
-    <div class="field" data-for="auctions profit members" title="Скільки МВт купуємо щогодини: прибуток = МВт × (РДН − середньозважена ціна) по кожній годині">
+    <div class="field" data-for="auctions compare profit members" title="Скільки МВт купуємо щогодини блоку: прибуток = МВт × (РДН − ціна торгів) по кожній годині">
       <label class="lbl" for="mw">Обсяг, МВт</label><input type="number" id="mw" class="mw" min="0" step="0.1" value="1"></div>
-    <div class="field" data-for="auctions profit members rating"><span class="lbl">Ціна РДН</span><div class="segmented" id="tariff"></div></div>
+    <div class="field" data-for="auctions compare profit members rating"><span class="lbl">Ціна РДН</span><div class="segmented" id="damMode"></div>
+      <span class="disc" id="discF" hidden title="Знижка віднімається від ціни РДН кожної години">
+        <input type="number" id="disc" class="mw" min="0" step="0.5" value="0" aria-label="Знижка"><span class="segmented" id="discKind"></span></span></div>
   </div>
 </div>
 
 <main class="page">
-  <!-- ===== Торги ===== -->
-  <section class="panel" id="tab-auctions" role="tabpanel" aria-label="Торги">
+  <!-- ===== Продавці: Енергоатом / ДТЕК / Укргідроенерго / ГарПок ===== -->
+  <section class="panel" id="tab-auctions" role="tabpanel" aria-label="Торги продавця">
+    <h1 class="seller-title" id="aSellerName"></h1>
     <div class="tiles" id="aTiles"></div>
     <div class="card">
-      <div class="card-head"><div><h2><span class="dot"></span>Середньозважена ціна торгів і РДН за період поставки</h2>
-        <div class="sub">Кожна точка — торги з продажем; РДН — середня погодинна ціна ОЕС за дні поставки</div></div></div>
+      <div class="card-head"><div><h2><span class="dot"></span>Ціна торгів і РДН у годинах поставки</h2>
+        <div class="sub">Кожна точка — торги з продажем; РДН — середня погодинна ціна ОЕС лише в годинах блоку за дні поставки</div></div></div>
       <div class="chart"><canvas id="aChart"></canvas></div>
     </div>
+    <div class="card" id="aBlocksCard" hidden>
+      <div class="card-head"><div><h2><span class="dot" style="background:var(--s4)"></span>Порівняння блоків годин</h2>
+        <div class="sub" id="aBlocksSub"></div></div></div>
+      <div class="grid2">
+        <div class="tablewrap scroll-y" style="max-height:520px"><table id="aBlocks"></table></div>
+        <div><div class="sub" style="margin-top:12px">Середня маржа блоку (РДН − ціна), грн/МВт·год — від найприбутковішого</div>
+          <div class="chart" id="aBlocksChartBox"><canvas id="aBlocksChart"></canvas></div></div>
+      </div>
+    </div>
     <div class="card">
-      <div class="card-head"><div><h2><span class="dot" style="background:var(--teal)"></span><span id="aTitle">Наявні торги (бюлетені)</span></h2>
+      <div class="card-head"><div><h2><span class="dot" style="background:var(--teal)"></span><span id="aTitle">Торги (бюлетені)</span></h2>
         <div class="sub" id="aSub"></div></div></div>
-      <div class="tablewrap scroll-y" style="max-height:640px"><table id="aTable"></table></div>
-      <div class="note" style="margin-top:8px">* Окремої колонки «стартова ціна» в таблиці немає — показано мінімальну ціну торгів (Min_price).
-        Натисніть рядок, щоб побачити прибутковість цих торгів погодинно.</div>
+      <div class="tablewrap scroll-y" style="max-height:680px"><table id="aTable" class="trades"></table></div>
+      <div class="note" style="margin-top:8px">Наведіть на заголовок колонки, щоб побачити повну назву. «Старт» — мінімальна ціна торгів (окремої колонки стартової ціни в таблиці немає).</div>
+    </div>
+  </section>
+
+  <!-- ===== Порівняння ===== -->
+  <section class="panel" id="tab-compare" role="tabpanel" aria-label="Порівняння продавців" hidden>
+    <div class="result" id="cResult"></div>
+    <div class="scards" id="cCards"></div>
+    <div class="grid2">
+      <div class="card"><h2><span class="dot" style="background:var(--up)"></span>Прибуток при обраному обсязі</h2>
+        <div class="sub">Кожні торги по N МВт щогодини блоку, лише дні періоду, грн</div>
+        <div class="chart sm"><canvas id="cProfit"></canvas></div></div>
+      <div class="card"><h2><span class="dot" style="background:var(--s2)"></span>Ціна торгів і РДН</h2>
+        <div class="sub">Середні по годинах торгів продавця, грн/МВт·год</div>
+        <div class="chart sm"><canvas id="cPrice"></canvas></div></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h2><span class="dot" style="background:var(--teal)"></span>Прибуток по днях</h2>
+        <div class="sub">Внесок кожного продавця, при обраному обсязі МВт, грн</div>
+        <div class="chart sm"><canvas id="cDaily"></canvas></div></div>
+      <div class="card"><h2><span class="dot" style="background:var(--s6)"></span>Маржа по годинах доби</h2>
+        <div class="sub">РДН години − ціна торгів, що покривають цю годину, грн/МВт·год</div>
+        <div class="chart sm"><canvas id="cHourly"></canvas></div></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><h2><span class="dot"></span>Усі торги з поставкою в періоді</h2><div class="sub" id="cTableSub"></div></div></div>
+      <div class="tablewrap scroll-y" style="max-height:640px"><table id="cTable" class="trades"></table></div>
     </div>
   </section>
 
@@ -97,8 +151,8 @@
     <div class="tiles" id="pTiles"></div>
     <div class="card">
       <div class="card-head"><div><h2><span class="dot"></span>Торги з поставкою в цьому періоді</h2>
-        <div class="sub">Середньозважена ціна протягується на кожну годину поставки (1–24) і віднімається від ціни РДН цієї години</div></div></div>
-      <div class="tablewrap scroll-y"><table id="pTable"></table></div>
+        <div class="sub">Ціна торгів протягується на години блоку в дні його типу й віднімається від ціни РДН цих годин · показники лише за дні періоду</div></div></div>
+      <div class="tablewrap scroll-y"><table id="pTable" class="trades"></table></div>
     </div>
     <div class="grid2">
       <div class="card">
@@ -120,7 +174,7 @@
       </div>
       <div class="card">
         <h2><span class="dot" style="background:var(--s6)"></span>Розбивка по декадах</h2>
-        <div class="sub">Прибуткова декада — прибуток торгів декади (весь проданий обсяг) більший за нуль</div>
+        <div class="sub">Прибуткова декада — сумарна маржа годин торгів декади більша за нуль</div>
         <div class="tablewrap scroll-y" style="max-height:300px"><table id="pDecades"></table></div>
       </div>
     </div>
@@ -182,17 +236,30 @@
   </section>
 </main>
 
-<footer class="foot">Джерела: таблиці «Аналітика торгів Атома» (торги УЕБ) і «Аналітика учасників торгів УЕБ»; погодинні ціни РДН ОЕС — ОРЕЕ (oree.com.ua), київський час.
-  Прибуток = Σ по годинах (ціна РДН − тариф ОР − середньозважена ціна торгів) × потужність (обсяг продано / години поставки). © KEGEN</footer>
+<footer class="foot">Джерела: таблиці «Аналітика торгів Атома» (Енергоатом, ДТЕК, Укргідроенерго), «Аналітика ГарПок» і «Аналітика учасників торгів УЕБ» (учасники — торги Енергоатома);
+  погодинні ціни РДН ОЕС — ОРЕЕ (oree.com.ua), київський час. Прибуток = Σ по годинах блоку (ціна РДН у вибраному режимі − ціна торгів) × потужність. © KEGEN</footer>
+
+<dialog class="token-dlg" id="tokenDlg">
+  <form method="dialog">
+    <h3>Доступ до запуску оновлення</h3>
+    <p>Один раз на цьому браузері вставте GitHub-токен (fine-grained): репозиторій <b>kt_bot</b>, дозвіл <b>Actions: Read and write</b>.
+      Той самий токен, що й для Import/Export Hub. Токен зберігається лише в цьому браузері. <a id="tokenHelp" target="_blank" rel="noopener">Створити токен</a></p>
+    <input type="password" id="tokenInput" autocomplete="off" spellcheck="false" placeholder="github_pat_…" aria-label="GitHub-токен">
+    <div class="dlg-actions"><button class="btn" value="cancel">Скасувати</button><button class="btn btn-filled" value="ok">Зберегти й запустити</button></div>
+  </form>
+</dialog>
 <div class="snackbar" id="snack" role="status" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" integrity="sha384-bs/nf9FbdNouRbMiFcrcZfLXYPKiPaGVGplVbv7dLGECccEXDW+S3zjqSKR5ZEaD" crossorigin="anonymous"></script>
 <script>document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script>
-<script src="core.js?v=4"></script>
-<script src="calc.js?v=4"></script>
-<script src="tab-auctions.js?v=4"></script>
-<script src="tab-profit.js?v=4"></script>
-<script src="tab-members.js?v=4"></script>
+<script src="core.js?v=5"></script>
+<script src="calc.js?v=5"></script>
+<script src="trades.js?v=5"></script>
+<script src="tab-auctions.js?v=5"></script>
+<script src="tab-profit.js?v=5"></script>
+<script src="tab-compare.js?v=5"></script>
+<script src="tab-members.js?v=5"></script>
+<script src="update.js?v=5"></script>
 <script>
   // Учасники — з окремого репозиторію UEB-Participants-Analytics (GitHub Pages);
   // друга адреса — локальна копія поруч (для перегляду з диска / локального сервера).
