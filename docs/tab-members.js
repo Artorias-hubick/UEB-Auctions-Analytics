@@ -109,7 +109,7 @@
     box.innerHTML = `<div class="meta"><span class="hl">${unitLabel(st.step, u.key)}</span>
         <span>${U.dmy(a)} – ${U.dmy(b)} · ${u.sheets.length > 3 ? `листів декад: ${u.sheets.length}` : `${u.sheets.length === 1 ? "лист" : "листи"} «${u.sheets.map(U.esc).join("», «")}»`}</span></div>
       <div class="big">${P == null ? '<span style="color:var(--muted)">немає даних</span>' : U.signed(P, 0) + " грн"}</div>
-      <div class="meta"><span>${calc.tag(R)}</span><span class="hl">при ${U.mwText()} щогодини</span>
+      <div class="meta"><span>${calc.tag(R)}</span><span class="hl">за ${U.mwText()} щогодини</span>
         <span>ціна торгів ${U.fmt(R.vwap, 2)}</span><span>РДН ${U.fmt(R.rdnTraded, 2)}</span>
         <span>маржа ${U.signed(calc.hours(R) ? R.marginSum / calc.hours(R) : null, 2)} грн/МВт·год</span>
         ${sheetP != null ? `<span title="Рядок прибутку з листа «Аркуш1»">у таблиці учасників: ${U.signed(sheetP, 0)}</span>` : ""}</div>

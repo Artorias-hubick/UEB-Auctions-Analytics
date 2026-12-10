@@ -22,7 +22,7 @@
     box.className = "result" + (any && tot < 0 ? " loss" : "");
     box.innerHTML = `<div class="meta"><span class="hl">${U.esc(Hub.period.label())}</span><span>${U.dmy(p0)} – ${U.dmy(p1)}</span><span>${U.damText()}</span></div>
       <div class="big">${any ? U.signed(tot, 0) + " грн" : "Немає даних"}</div>
-      <div class="meta"><span class="hl">Разом усі продавці при ${U.mwText()} щогодини блоку</span>
+      <div class="meta"><span class="hl">Разом усі продавці за ${U.mwText()} щогодини блоку</span>
         <span>${stats.reduce((s, x) => s + x.n, 0)} торгів з продажем</span>
         ${best ? `<span>найприбутковіший: <b>${U.esc(best.s.short)}</b> ${U.signed(best.pmw, 0)} грн</span>` : ""}</div>`;
   }
@@ -30,7 +30,7 @@
   function cards(stats) {
     $("cCards").innerHTML = stats.map(x => `<div class="scard" style="--c:var(${U.sellerColor(x.s.id)})">
       <div class="sc-head"><b>${U.esc(x.s.name)}</b>${x.n ? calc.tag(x.R) : '<span class="tag">немає торгів</span>'}</div>
-      <div class="sc-big ${U.cls(x.pmw)}">${U.signed(x.pmw, 0)}<small> грн при ${U.mwText()}</small></div>
+      <div class="sc-big ${U.cls(x.pmw)}">${U.signed(x.pmw, 0)}<small> грн за ${U.mwText()}</small></div>
       <div class="sc-grid">
         <div><span>Торгів</span><b>${x.n}<small> / ${x.offered}</small></b></div>
         <div><span>Прибуткових</span><b>${x.known ? `${x.plus}<small> з ${x.known}</small>` : "—"}</b></div>
@@ -43,7 +43,7 @@
 
   function charts(stats, days) {
     const names = stats.map(x => x.s.short), cols = stats.map(x => U.css(U.sellerColor(x.s.id)));
-    U.chart("cProfit", names, [{ label: `При ${U.mwText()}`, data: stats.map(x => x.pmw), type: "bar", colors: cols }],
+    U.chart("cProfit", names, [{ label: `За ${U.mwText()}`, data: stats.map(x => x.pmw), type: "bar", colors: cols }],
       { unit: "грн", zeroLine: true, digits: 0, labels: true, legend: false });
     U.chart("cPrice", names, [
       { label: "Ціна торгів", data: stats.map(x => x.R.vwapTraded), type: "bar", c: "--s1", colors: cols.map(c => U.alpha(c, .85)) },

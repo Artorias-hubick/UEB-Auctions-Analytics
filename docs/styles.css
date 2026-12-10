@@ -221,6 +221,7 @@ tr.click { cursor: pointer; }
 .kv .k { color: var(--muted); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
 .kv .v { font: 700 16px var(--mono); margin-top: 2px; }
 table.trades th { white-space: nowrap; }
+th .sub-h { display: block; font: 500 9.5px var(--font); text-transform: none; letter-spacing: 0; opacity: .8; margin-top: 2px; }
 table.trades th, table.trades td { padding: 7px 9px; }
 input.mw { width: 92px; text-align: right; }
 #mDecade { min-width: 230px; }

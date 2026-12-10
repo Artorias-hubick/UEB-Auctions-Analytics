@@ -108,7 +108,7 @@
     if (card.hidden) return;
     const v = view(), rows = blockRows();
     $("aBlocksSub").textContent = `${rows.length} блоків · ${v.year === "all" ? "усі роки" : v.year + " рік"} · натисніть рядок, щоб відфільтрувати торги за блоком`;
-    U.sortTable("aBlocks", BCOLS.map(c => c.key === "pmw" ? { ...c, label: `При ${U.mwText()}`, title: "Прибуток при N МВт щогодини блоку, грн" } : c),
+    U.sortTable("aBlocks", BCOLS.map(c => c.key === "pmw" ? { ...c, label: `За ${U.mwText()}`, title: "Прибуток за N МВт щогодини блоку, грн" } : c),
       rows, (b, c) => {
         switch (c.key) {
           case "block": return `<td><b>${b.win}</b> <span class="muted">${calc.DAY_WORD[b.day]}</span></td>`;
@@ -147,7 +147,7 @@
       U.tile("Торгів", U.fmt(list.length), "", `з продажем: ${sold.length} · прибуткових ${plus}`, c),
       U.tile("Продано", U.fmt(vol / 1000, 1), "тис. МВт·год", `запропоновано ${U.fmt(list.reduce((s, a) => s + (a.volSet || 0), 0) / 1000, 1)} тис.`, "--teal"),
       U.tile("Середньозважена ціна", U.fmt(vwap, 2), "грн/МВт·год", "зважено за проданим обсягом", "--mint"),
-      U.tile(`Прибуток при ${U.mwText()}`, `<span class="${U.cls(pmw)}">${U.signed(pmw, 0)}</span>`, "грн",
+      U.tile(`Прибуток за ${U.mwText()}`, `<span class="${U.cls(pmw)}">${U.signed(pmw, 0)}</span>`, "грн",
         `кожні торги по ${U.mwText()} щогодини блоку`, pmw >= 0 ? "--up" : "--down"),
       last ? U.tile("Останні торги", `<span style="font-size:17px">${U.esc(last.bulletin || "№ " + last.no)}</span>`, "",
         `${last.date ? U.dmy(last.date) + " · " : ""}${last.full ? "" : last.block + " · "}поставка ${U.dm(last.from)}–${U.dm(last.to)} · ${U.fmt(last.vwap, 2)} грн`, "--s4") : "",
@@ -162,7 +162,7 @@
     $("aTiles").innerHTML = [
       U.tile(`Періодів (${name})`, U.fmt(list.length), "", "з торгами з продажем", U.sellerColor(seller())),
       U.tile("Прибуткових", `${sts.filter(s => s === "p").length}<small>з ${list.length}</small>`, "", `збиткових ${sts.filter(s => s === "l").length}`, "--up"),
-      U.tile(`Прибуток при ${U.mwText()}`, `<span class="${U.cls(pmw)}">${U.signed(pmw, 0)}</span>`, "грн",
+      U.tile(`Прибуток за ${U.mwText()}`, `<span class="${U.cls(pmw)}">${U.signed(pmw, 0)}</span>`, "грн",
         "сума за всі показані періоди", pmw >= 0 ? "--up" : "--down"),
       U.tile("Середня маржа", U.signed(U.mean(ok.map(r => r.margin).filter(v => v != null)), 2), "грн/МВт·год", "середнє по періодах", "--mint"),
     ].join("");
@@ -201,7 +201,7 @@
     syncFilters();
     $("aSellerName").textContent = s.name;
     const blk = v.win || v.day ? ` · блок ${v.win || "усі години"}${v.day ? ", " + calc.DAY_WORD[v.day] : ""}` : "";
-    const mwLabel = `При ${U.mwText()}`;
+    const mwLabel = `За ${U.mwText()}`;
     if (v.step === "auction") {
       const list = auctionList();
       tiles(list);
@@ -220,7 +220,7 @@
         asc.map(r => r.vwap), asc.map(r => r.rdn), asc.map(r => periodLabel(r.k)), i => Hub.goProfit(asc[i].p0, asc[i].p1, seller()));
       $("aTitle").textContent = { decade: "Торги по декадах", month: "Торги по місяцях", year: "Торги по роках" }[v.step];
       $("aSub").textContent = `${list.length} періодів${blk} · лише години торгів, що потрапляють у період · ${U.damText()}`;
-      U.sortTable("aTable", PCOLS.map(c => c.key === "pmw" ? { ...c, label: mwLabel, title: "Прибуток при N МВт щогодини блоку, грн" } : c),
+      U.sortTable("aTable", PCOLS.map(c => c.key === "pmw" ? { ...c, label: mwLabel, title: "Прибуток за N МВт щогодини блоку, грн" } : c),
         list, periodCell, v.psort, s2 => { v.psort = s2; render(); },
         r => `class="click" data-from="${r.p0}" data-to="${r.p1}" title="Детально у вкладці «Прибутковість»"`);
       $("aTable").querySelectorAll("tr.click").forEach(tr =>

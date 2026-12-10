@@ -58,7 +58,7 @@
     box.innerHTML = R.withData.length ? `
       <div class="meta"><span class="hl">${U.esc(lbl)}</span><span>${U.dmy(R.p0)} – ${U.dmy(R.p1)}${note}</span></div>
       <div class="big">${U.signed(P, 0)} грн</div>
-      <div class="meta"><span class="hl" title="Кожні торги по N МВт щогодини: Σ (N × РДН − N × середньозважена ціна)">${loss ? "Збиток" : "Прибуток"} при ${U.mwText()} щогодини</span>
+      <div class="meta"><span class="hl" title="Кожні торги по N МВт щогодини: Σ (N × РДН − N × середньозважена ціна)">${loss ? "Збиток" : "Прибуток"} за ${U.mwText()} щогодини</span>
         <span>${R.withData.length} торгів · ${U.fmt(hrs)} год</span><span>обсяг ${U.fmt(hrs * Hub.state.mw, 1)} МВт·год</span>
         <span>маржа ${U.signed(hrs ? R.marginSum / hrs : null, 2)} грн/МВт·год</span>
         <span>${U.damText()}</span>${st.seller ? `<span>${U.esc(Hub.seller(st.seller).name)}</span>` : "<span>усі продавці</span>"}</div>` :
@@ -94,7 +94,7 @@
     ], { unit: "грн/МВт·год", titles: days.map(x => U.dmy(x.d)), labels: days.length <= 31 });
     const up = U.css("--up"), down = U.css("--down");
     const pm = days.map(x => x.marginSum == null ? null : x.marginSum * Hub.state.mw);
-    U.chart("pDailyProfit", lbl, [{ label: `Прибуток при ${U.mwText()}`, data: pm, type: "bar",
+    U.chart("pDailyProfit", lbl, [{ label: `Прибуток за ${U.mwText()}`, data: pm, type: "bar",
       colors: pm.map(v => v >= 0 ? up : down) }], { unit: "грн", zeroLine: true, digits: 0, titles: days.map(x => U.dmy(x.d)), labels: true });
     const prof = Array.from({ length: 24 }, (_, h) => {
       const n = days.reduce((s, x) => s + (x.hm[h] != null ? x.hc[h] : 0), 0);
@@ -106,7 +106,7 @@
 
   function decades(p0, p1) {
     const rows = calc.decadesIn(p0, p1).map(k => ({ k, R: calc.decade(k, filt()) }));
-    $("pDecades").innerHTML = `<thead><tr><th>Декада</th><th>Бюлетені</th><th>Ціна торгів</th><th>Маржа</th><th>При ${U.mwText()}, грн</th><th>Результат</th></tr></thead><tbody>${
+    $("pDecades").innerHTML = `<thead><tr><th>Декада</th><th>Бюлетені</th><th>Ціна торгів</th><th>Маржа</th><th>За ${U.mwText()}, грн</th><th>Результат</th></tr></thead><tbody>${
       rows.map(({ k, R }) => {
         const s = calc.tag(R);
         return `<tr><td>${U.decadeShort(k)} ${k.slice(0, 4)}</td><td class="wrap" style="text-align:left">${[...new Set(R.sold.map(r => r.a.bulletin || "№ " + r.a.no))].slice(0, 10).map(U.esc).join(", ") || "—"}</td>
