@@ -20,9 +20,9 @@ SPREADSHEET_ID = "1AeGqSxzQx6T0arXHRtPmsGoAi3cLhirFV2fl7dyPg0A"
 FEES_RANGE = "'Номер аукціону'!J2:K"
 GARPOK_ID = "1PigTOZSlMl_hsgtnITSBL_9HdrRvDdPR08mqo6Mzmmo"
 
-# продавці: id, назва, лист, чи є колонка блоку
+# продавці: id, назва, лист (або кілька можливих назв — береться перша наявна), чи є колонка блоку
 SELLERS = (
-    {"id": "atom", "name": "НАЕК «Енергоатом»", "short": "Енергоатом", "sheet": "Аналітика", "block_col": False},
+    {"id": "atom", "name": "НАЕК «Енергоатом»", "short": "Енергоатом", "sheet": ("АТОМ", "Аналітика"), "block_col": False},
     {"id": "dtek", "name": "ДТЕК", "short": "ДТЕК", "sheet": "ДТЕК", "block_col": True},
     {"id": "uhe", "name": "ПрАТ «Укргідроенерго»", "short": "Укргідроенерго", "sheet": "УКРГІДРОЕНЕРГО", "block_col": True},
     {"id": "gp", "name": "ДП «Гарантований покупець»", "short": "ГарПок", "sheet": None, "block_col": True},

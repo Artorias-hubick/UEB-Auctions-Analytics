@@ -41,10 +41,18 @@ def rdn_block(cache: dict[str, list[float]], start: dt.date) -> dict:
 
 def read_sellers(svc) -> tuple[list[list], dict, list[str]]:
     """Торги Енергоатома, ДТЕК і Укргідроенерго з однієї таблиці + тарифи ОР."""
-    sheet_sellers = [s for s in auctions.SELLERS if s["sheet"]]
+    titles = set(sheets.sheet_titles(svc, auctions.SPREADSHEET_ID))
+    sheet_sellers, warnings = [], []
+    for seller in (s for s in auctions.SELLERS if s["sheet"]):
+        names = (seller["sheet"],) if isinstance(seller["sheet"], str) else seller["sheet"]
+        found = next((n for n in names if n in titles), None)
+        if found is None:
+            warnings.append(f"{seller['short']}: у таблиці немає листа «{' / '.join(names)}» — торги пропущено")
+            continue
+        sheet_sellers.append({**seller, "sheet": found})
     ranges = [f"{sheets.quote(s['sheet'])}!A2:O" for s in sheet_sellers] + [auctions.FEES_RANGE]
     values = sheets.read_ranges(svc, auctions.SPREADSHEET_ID, ranges)
-    recs, warnings = [], []
+    recs = []
     for seller, rows in zip(sheet_sellers, values):
         r, w = auctions.parse_auctions(seller, rows)
         log.info("%s: %d торгів", seller["short"], len(r))
